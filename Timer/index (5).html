@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>WRC Service Timer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root {
+  --red: #E10600; --red-dark: #B80500; --gold: #C8A951;
+  --bg: #0A0A0F; --card: #12121A; --border: #2A2A35;
+  --t1: #FFFFFF; --t2: #8A8A9A; --t3: #55556A;
+  --green: #00C853; --amber: #FFB300; --danger: #FF1744; --synced: #00E676;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--t1); font-family: 'Barlow Condensed', sans-serif; min-height: 100vh; -webkit-tap-highlight-color: transparent; }
+
+select { font-family: 'IBM Plex Mono', monospace; font-size: 16px; background: var(--bg); color: var(--t1); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; cursor: pointer; outline: none; -webkit-appearance: menulist; appearance: menulist; width: 100%; }
+select:focus { border-color: var(--gold); }
+select option { background: #1a1a2e; color: #ffffff; }
+input[type="text"], input[type="number"] { font-family: 'IBM Plex Mono', monospace; font-size: 16px; background: var(--bg); color: var(--t1); border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; outline: none; width: 100%; -webkit-appearance: none; }
+input[type="number"] { -moz-appearance: textfield; }
+input[type="text"]:focus, input[type="number"]:focus { border-color: var(--gold); }
+button { font-family: 'Barlow Condensed', sans-serif; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; border: none; border-radius: 4px; padding: 12px 20px; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; width: 100%; }
+
+/* ADMIN */
+.app { padding: 14px; max-width: 880px; margin: 0 auto; }
+.header { display: flex; align-items: center; justify-content: space-between; padding: 12px 0; border-bottom: 2px solid var(--red); margin-bottom: 16px; flex-wrap: wrap; gap: 6px; }
+.header h1 { font-family: 'Bebas Neue', sans-serif; font-size: 26px; letter-spacing: 3px; line-height: 1; }
+.header h1 em { color: var(--red); font-style: normal; }
+.team-badge { font-family: 'IBM Plex Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 2px; color: var(--gold); background: rgba(200,169,81,0.1); border: 1px solid rgba(200,169,81,0.25); padding: 2px 6px; border-radius: 2px; text-transform: uppercase; }
+.sync-row { display: flex; align-items: center; gap: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--t3); padding: 4px 0; }
+.sync-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--t3); flex-shrink: 0; }
+.sync-dot.ok { background: var(--synced); box-shadow: 0 0 6px rgba(0,230,118,0.5); }
+.sync-dot.ing { background: var(--amber); animation: pulse 1s infinite; }
+.sync-dot.err { background: var(--danger); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+.section { background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
+.section-title { font-family: 'Bebas Neue', sans-serif; font-size: 16px; letter-spacing: 2px; color: var(--t3); margin-bottom: 12px; }
+.clock-row { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.clock-hm { font-family: 'IBM Plex Mono', monospace; font-size: 38px; font-weight: 700; letter-spacing: 2px; line-height: 1; }
+.clock-s { font-family: 'IBM Plex Mono', monospace; font-size: 20px; font-weight: 500; color: var(--gold); }
+.clock-date { font-family: 'IBM Plex Mono', monospace; font-size: 12px; color: var(--t2); margin-bottom: 2px; }
+.clock-offset { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--t3); margin-bottom: 12px; }
+.field-label { font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; color: var(--t3); margin-bottom: 4px; }
+.form-stack { display: flex; flex-direction: column; gap: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.car-num-input { text-align: center; font-weight: 700; font-size: 18px !important; }
+.btn-gold { background: var(--gold); color: var(--bg); }
+.timer-card { background: var(--card); border: 1px solid var(--border); border-radius: 8px; transition: border-color 0.3s; }
+.timer-card.active { border-color: var(--green); }
+.timer-card.critical { border-color: var(--danger); animation: borderPulse 1s infinite; }
+.timer-card.overtime { border-color: var(--danger); }
+@keyframes borderPulse { 0%,100% { border-color: var(--danger); box-shadow: 0 0 15px rgba(255,23,68,0.15); } 50% { border-color: #FF4569; box-shadow: 0 0 25px rgba(255,23,68,0.3); } }
+.crew-bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: rgba(255,255,255,0.02); border-bottom: 1px solid var(--border); }
+.crew-id { display: flex; align-items: center; gap: 10px; }
+.crew-num { font-family: 'Bebas Neue', sans-serif; font-size: 48px; color: var(--red); line-height: 1; }
+.crew-driver { font-family: 'Bebas Neue', sans-serif; font-weight: 400; font-size: 26px; letter-spacing: 1px; line-height: 1.1; }
+.crew-codriver { font-size: 15px; color: var(--t2); }
+.crew-placeholder { font-size: 14px; color: var(--t3); font-style: italic; }
+.status-badge { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1.5px; text-transform: uppercase; padding: 4px 10px; border-radius: 3px; background: rgba(255,255,255,0.05); color: var(--t3); white-space: nowrap; }
+.status-badge.active { background: rgba(0,200,83,0.12); color: var(--green); }
+.status-badge.critical { background: rgba(255,23,68,0.15); color: var(--danger); }
+.status-badge.overtime { background: rgba(255,23,68,0.2); color: var(--danger); }
+.status-badge.getout { background: rgba(255,23,68,0.3); color: #fff; animation: badgeFlash 0.4s infinite; }
+@keyframes badgeFlash { 0%,100%{opacity:1} 50%{opacity:0.5} }
+.timer-body { padding: 16px; }
+.time-pick { display: flex; align-items: center; gap: 0; margin-top: 4px; }
+.time-pick select { flex: 1; text-align: center; font-weight: 600; -webkit-appearance: menulist; appearance: menulist; }
+.time-sep { font-family: 'IBM Plex Mono', monospace; font-size: 22px; font-weight: 700; color: var(--gold); padding: 0 6px; flex-shrink: 0; }
+.btn-now { font-family: 'IBM Plex Mono', monospace; font-size: 11px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; background: rgba(200,169,81,0.15); color: var(--gold); border: 1px solid rgba(200,169,81,0.3); border-radius: 3px; padding: 3px 8px; width: auto; display: inline-block; }
+.btn-red { background: var(--red); color: white; }
+.btn-red:active { background: var(--red-dark); }
+.btn-outline { background: transparent; color: var(--t2); border: 1px solid var(--border); }
+.countdown { display: none; margin-top: 16px; }
+.countdown.on { display: block; }
+.big-digits { font-family: 'IBM Plex Mono', monospace; font-size: 68px; font-weight: 700; letter-spacing: 4px; line-height: 1; color: var(--green); text-align: center; padding: 20px 0 4px; transition: color 0.5s; }
+.big-digits.critical { color: var(--danger); animation: digitPulse 0.8s infinite; }
+.big-digits.overtime { color: var(--danger); }
+.big-digits.waiting { color: var(--t3); }
+@keyframes digitPulse { 0%,100%{opacity:1} 50%{opacity:0.6} }
+.big-label { font-family: 'IBM Plex Mono', monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; color: var(--t3); text-align: center; }
+.prog-wrap { margin-top: 14px; background: rgba(255,255,255,0.05); border-radius: 4px; height: 6px; overflow: hidden; }
+.prog-fill { height: 100%; border-radius: 4px; background: var(--green); transition: width 1s linear, background 0.5s; width: 100%; }
+.prog-fill.critical { background: var(--danger); }
+.prog-fill.overtime { background: var(--danger); width: 100% !important; }
+.in-out-row { display: flex; justify-content: space-between; margin-top: 8px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; color: var(--t2); }
+.in-out-row strong { color: var(--t1); font-weight: 600; }
+.ot-banner { display: none; margin-top: 12px; padding: 10px; background: rgba(255,23,68,0.1); border: 1px solid rgba(255,23,68,0.3); border-radius: 4px; font-family: 'IBM Plex Mono', monospace; font-size: 13px; font-weight: 600; color: var(--danger); text-align: center; letter-spacing: 1px; }
+.ot-banner.on { display: block; }
+.timer-foot { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+.audio-row { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--t3); }
+.audio-row input[type="checkbox"] { width: 20px; height: 20px; accent-color: var(--red); cursor: pointer; }
+.btn-fs { background: rgba(255,255,255,0.06); color: var(--t2); border: 1px solid var(--border); font-size: 14px; }
+.btn-pub { background: rgba(200,169,81,0.12); color: var(--gold); border: 1px solid rgba(200,169,81,0.25); font-size: 14px; letter-spacing: 1px; }
+
+/* Share modal */
+.share-overlay { display: none; position: fixed; inset: 0; z-index: 10000; background: rgba(0,0,0,0.85); align-items: center; justify-content: center; padding: 20px; }
+.share-overlay.on { display: flex; }
+.share-box { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 24px; max-width: 500px; width: 100%; }
+.share-box h3 { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 2px; margin-bottom: 16px; }
+.share-url { font-family: 'IBM Plex Mono', monospace; font-size: 12px; background: var(--bg); color: var(--gold); border: 1px solid var(--border); border-radius: 4px; padding: 12px; word-break: break-all; margin-bottom: 16px; line-height: 1.6; user-select: all; }
+.share-btns { display: flex; flex-direction: column; gap: 8px; }
+.btn-copy { background: var(--gold); color: var(--bg); font-weight: 700; }
+.btn-share-native { background: var(--green); color: var(--bg); font-weight: 700; }
+.btn-close-share { background: transparent; color: var(--t3); border: 1px solid var(--border); }
+.share-note { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--t3); text-align: center; margin-top: 12px; line-height: 1.5; }
+
+/* Fullscreen overlay (admin) */
+.fs { display: none; position: fixed; inset: 0; z-index: 9999; background: #000; flex-direction: column; justify-content: space-between; padding: 20px; }
+.fs.on { display: flex; }
+.fs-top { display: flex; align-items: center; justify-content: space-between; }
+.fs-carnum { font-family: 'Bebas Neue', sans-serif; font-size: 44px; color: var(--red); line-height: 1; }
+.fs-badge { font-family: 'IBM Plex Mono', monospace; font-size: 14px; font-weight: 600; letter-spacing: 3px; text-transform: uppercase; padding: 5px 14px; border-radius: 4px; background: rgba(0,200,83,0.12); color: var(--green); }
+.fs-badge.critical { background: rgba(255,23,68,0.15); color: var(--danger); }
+.fs-badge.overtime { background: rgba(255,23,68,0.2); color: var(--danger); }
+.fs-badge.getout { background: rgba(255,23,68,0.3); color: #fff; animation: badgeFlash 0.4s infinite; }
+.fs-badge.waiting { background: rgba(255,255,255,0.05); color: var(--t3); }
+.fs-x { font-size: 30px; color: var(--t3); background: none; border: none; width: auto; padding: 8px 14px; line-height: 1; }
+.fs-mid { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.fs-driver { font-family: 'Bebas Neue', sans-serif; font-size: 48px; letter-spacing: 4px; color: var(--t1); text-transform: uppercase; text-align: center; line-height: 1; }
+.fs-codriver { font-size: 18px; color: var(--t2); text-align: center; letter-spacing: 1px; }
+.fs-digits { font-family: 'IBM Plex Mono', monospace; font-size: 160px; font-weight: 700; letter-spacing: 6px; line-height: 1; color: var(--green); text-align: center; transition: color 0.5s; }
+.fs-digits.critical { color: var(--danger); animation: digitPulse 0.8s infinite; }
+.fs-digits.overtime { color: var(--danger); }
+.fs-digits.waiting { color: var(--t3); }
+.fs-lbl { font-family: 'IBM Plex Mono', monospace; font-size: 15px; letter-spacing: 4px; text-transform: uppercase; color: var(--t3); }
+.fs-prog { background: rgba(255,255,255,0.08); border-radius: 6px; height: 10px; overflow: hidden; margin-bottom: 12px; }
+.fs-progbar { height: 100%; border-radius: 6px; background: var(--green); transition: width 1s linear, background 0.5s; width: 100%; }
+.fs-progbar.critical { background: var(--danger); }
+.fs-progbar.overtime { background: var(--danger); width: 100% !important; }
+.fs-info { display: flex; justify-content: space-between; font-family: 'IBM Plex Mono', monospace; font-size: 15px; color: var(--t2); }
+.fs-info strong { color: var(--t1); }
+.fs-ot { display: none; margin-top: 12px; padding: 12px; background: rgba(255,23,68,0.12); border: 1px solid rgba(255,23,68,0.35); border-radius: 6px; font-family: 'IBM Plex Mono', monospace; font-size: 16px; font-weight: 600; color: var(--danger); text-align: center; letter-spacing: 2px; }
+.fs-ot.on { display: block; }
+.fs-meta { font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: var(--t3); text-align: center; margin-top: 8px; }
+
+/* Viewer mode */
+.viewer { display: none; position: fixed; inset: 0; background: #000; flex-direction: column; justify-content: space-between; padding: 14px 18px; }
+.viewer.on { display: flex; }
+.tap-overlay { display: flex; position: fixed; inset: 0; z-index: 10001; background: rgba(0,0,0,0.92); flex-direction: column; align-items: center; justify-content: center; gap: 20px; cursor: pointer; }
+.tap-overlay.off { display: none; }
+.tap-icon { font-size: 60px; animation: tapPulse 1.5s infinite; }
+@keyframes tapPulse { 0%,100%{transform:scale(1);opacity:0.7} 50%{transform:scale(1.1);opacity:1} }
+.tap-text { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 4px; color: var(--t1); }
+.tap-sub { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: var(--t3); letter-spacing: 1px; }
+
+/* Responsive */
+@media (min-width: 601px) {
+  .app { padding: 20px; } .header h1 { font-size: 32px; } .clock-hm { font-size: 42px; } .big-digits { font-size: 80px; }
+  .form-stack { flex-direction: row; flex-wrap: wrap; align-items: flex-end; }
+  .form-stack > .form-group { flex: 1; min-width: 140px; } .form-stack > button { flex: 0 0 auto; width: auto; }
+  .timer-foot { flex-direction: row; justify-content: space-between; align-items: center; } .timer-foot button { width: auto; }
+  .share-btns { flex-direction: row; } .share-btns button { flex: 1; }
+}
+@media (max-width: 600px) {
+  .fs-driver { font-size: 28px; letter-spacing: 2px; } .fs-digits { font-size: 80px; letter-spacing: 3px; }
+  .fs-carnum { font-size: 30px; } .fs-badge { font-size: 11px; padding: 4px 10px; }
+  .fs-info { font-size: 12px; flex-wrap: wrap; gap: 4px; justify-content: center; }
+}
+</style>
+</head>
+<body>
+
+<!-- ADMIN MODE -->
+<div class="app" id="adminMode">
+  <div class="header"><div><h1><em>WRC</em> SERVICE TIMER</h1></div><span class="team-badge">Toksport WRT</span></div>
+  <div class="sync-row" id="syncRow" onclick="syncTime()" style="cursor:pointer;margin-bottom:12px;"><span class="sync-dot" id="syncDot"></span><span id="syncLabel">Connecting…</span></div>
+  <div class="section"><div class="section-title">1 · LOCATION</div><div class="field-label">Rally Location (timezone)</div><select id="tzSelect"></select><div id="utcLabel" style="font-family:'IBM Plex Mono',monospace;font-size:11px;color:var(--t3);margin-top:4px;"></div></div>
+  <div class="section"><div class="section-title">LOCAL TIME</div><div class="clock-row"><span class="clock-hm" id="clockHM">--:--</span><span class="clock-s" id="clockS">:--</span></div><div class="clock-date" id="clockDate">---</div><div class="clock-offset" id="clockOffset"></div></div>
+  <div class="section"><div class="section-title">2 · CREW</div><div class="form-stack"><div class="form-group" style="flex:1 1 100%;"><div class="field-label">Quick Select</div><select id="presetSelect"><option value="">— Choose crew —</option></select></div><div class="form-group" style="flex:0 0 80px;"><div class="field-label">Car #</div><input type="text" class="car-num-input" id="inputNum" placeholder="21" maxlength="3"></div><div class="form-group" style="flex:1;"><div class="field-label">Driver</div><input type="text" id="inputDriver" placeholder="Driver name"></div><div class="form-group" style="flex:1;"><div class="field-label">Co-Driver</div><input type="text" id="inputCodriver" placeholder="Co-driver name"></div><button class="btn-gold" onclick="applyCrew()">Apply Crew</button></div></div>
+  <div class="timer-card" id="timerCard"><div class="crew-bar"><div class="crew-id"><span class="crew-num" id="dispNum">#—</span><div class="crew-names"><div class="crew-driver" id="dispDriver"></div><div class="crew-codriver" id="dispCodriver"></div><div class="crew-placeholder" id="dispNone">Select crew above</div></div></div><span class="status-badge" id="badge">STANDBY</span></div>
+    <div class="timer-body"><div class="form-stack"><div class="form-group" style="flex:1 1 100%;"><div class="field-label">Service Schedule (1st car)</div><select id="svcPreset"><option value="">— Select service —</option><option value="18:23|45">Thu · Svc A · 18:23 · 45 min (after SS1–2)</option><option value="12:57|30">Fri · Svc B · 12:57 · 30 min (after SS3–6)</option><option value="17:59|45">Fri · Flexi C · 17:59 · 45 min (after SS7–10)</option><option value="13:15|30">Sat · Svc D · 13:15 · 30 min (after SS11–13)</option><option value="19:28|45">Sat · Flexi E · 19:28 · 45 min (after SS14–16)</option></select></div>
+      <div class="form-group" style="flex:1 1 100%;"><div class="field-label" style="display:flex;align-items:center;gap:8px;">Service IN Time <button class="btn-now" onclick="setNow()">NOW</button></div><div class="time-pick"><select id="inH"><option value="">HH</option></select><span class="time-sep">:</span><select id="inM"><option value="">MM</option></select></div></div>
+      <div class="form-group"><div class="field-label">Service Duration</div><select id="dur"><option value="45">45 min — Flexi Service</option><option value="30">30 min — Service</option><option value="15">15 min — Technical Zone</option><option value="10">10 min — Technical Zone</option><option value="5">5 min</option><option value="custom">Custom…</option></select><div id="customDurWrap" style="display:none;margin-top:6px;"><input type="number" id="customDur" min="1" max="120" placeholder="Minutes"></div></div>
+      <button class="btn-outline" onclick="resetTimer()">Reset</button></div>
+      <div class="countdown" id="cd"><div class="big-digits" id="digits">00:00</div><div class="big-label" id="cdLabel">Remaining</div><div class="prog-wrap"><div class="prog-fill" id="prog"></div></div><div class="in-out-row"><span>IN: <strong id="infoIn">--:--</strong></span><span>OUT: <strong id="infoOut">--:--</strong></span></div><div class="ot-banner" id="otBanner">⚠ OVERTIME — PENALTY APPLIES</div>
+        <div class="timer-foot"><label class="audio-row"><input type="checkbox" id="sndOn" checked> Audio alerts</label><button class="btn-fs" onclick="goFS()">⛶ FULLSCREEN</button><button class="btn-pub" onclick="publishTimer()">🔗 SHARE TIMER LINK</button></div></div></div></div>
+</div>
+
+<!-- ADMIN FULLSCREEN -->
+<div class="fs" id="fs"><div class="fs-top"><div class="fs-carnum" id="fsNum">#—</div><div class="fs-badge" id="fsBadge">STANDBY</div><button class="fs-x" onclick="exitFS()">✕</button></div><div class="fs-mid"><div class="fs-driver" id="fsDrv">DRIVER</div><div class="fs-codriver" id="fsCod"></div><div class="fs-digits" id="fsDig">00:00</div><div class="fs-lbl" id="fsLbl">Remaining</div></div><div class="fs-bot"><div class="fs-prog"><div class="fs-progbar" id="fsProg"></div></div><div class="fs-info"><span>IN: <strong id="fsIn">--:--</strong></span><span>OUT: <strong id="fsOut">--:--</strong></span><span id="fsClock"></span></div><div class="fs-ot" id="fsOt">⚠ OVERTIME — PENALTY APPLIES</div></div></div>
+
+<!-- SHARE MODAL -->
+<div class="share-overlay" id="shareOverlay"><div class="share-box"><h3>🔗 Share Timer Link</h3><div class="share-url" id="shareUrl"></div><div class="share-btns"><button class="btn-copy" onclick="copyLink()">📋 COPY LINK</button><button class="btn-share-native" id="btnShareNative" onclick="nativeShare()" style="display:none;">📤 SHARE</button><button class="btn-close-share" onclick="closeShare()">Close</button></div><div class="share-note">Send this link to your mechanics.<br>Works on any phone — just tap and the timer starts.</div></div></div>
+
+<!-- VIEWER MODE -->
+<div class="viewer" id="viewerMode">
+  <div class="tap-overlay" id="tapOverlay"><div class="tap-icon">🔊</div><div class="tap-text">TAP TO START</div><div class="tap-sub">Enables audio alerts &amp; screen wake lock</div></div>
+  <div><div class="fs-top"><div style="display:flex;align-items:center;gap:12px;"><div class="fs-carnum" id="vNum">#—</div><div class="fs-badge" id="vBadge">STANDBY</div></div><div style="display:flex;flex-direction:column;align-items:flex-end;gap:2px;"><div style="font-family:'Bebas Neue',sans-serif;font-size:14px;letter-spacing:2px;color:var(--t3);"><em style="color:var(--red);font-style:normal;">WRC</em> SERVICE TIMER <span class="team-badge">Toksport WRT</span></div><div class="sync-row"><span class="sync-dot" id="vSyncDot"></span><span id="vSyncLabel">...</span></div></div></div></div>
+  <div class="fs-mid"><div class="fs-driver" id="vDriver">DRIVER</div><div class="fs-codriver" id="vCodriver"></div><div class="fs-digits" id="vDigits">--:--</div><div class="fs-lbl" id="vLabel">Starting...</div></div>
+  <div><div class="fs-prog"><div class="fs-progbar" id="vProg"></div></div><div class="fs-info"><span>IN: <strong id="vIn">--:--</strong></span><span id="vClock"></span><span>OUT: <strong id="vOut">--:--</strong></span></div><div class="fs-ot" id="vOt">⚠ OVERTIME — PENALTY APPLIES</div><div class="fs-meta" id="vMeta"></div></div>
+</div>
+
+<script>
+var PARAMS = new URLSearchParams(window.location.search);
+var IS_VIEWER = PARAMS.has('h') && PARAMS.has('m') && PARAMS.has('dur');
+
+// ═══ TIME SYNC ═══
+var tOff = 0;
+var APIS = [
+  { n:'WorldTimeAPI', u:'https://worldtimeapi.org/api/timezone/UTC', p: function(d){return d.unixtime*1000;} },
+  { n:'TimeAPI.io', u:'https://timeapi.io/api/time/current/zone?timeZone=UTC', p: function(d){return Date.UTC(d.year,d.month-1,d.day,d.hour,d.minute,d.seconds,d.milliSeconds||0);} }
+];
+function syncTime() {
+  var dot = document.getElementById(IS_VIEWER ? 'vSyncDot' : 'syncDot');
+  var lbl = document.getElementById(IS_VIEWER ? 'vSyncLabel' : 'syncLabel');
+  if(dot) dot.className='sync-dot ing';
+  if(lbl) lbl.textContent='Syncing…';
+  var i=0;
+  function nx(){
+    if(i>=APIS.length){ if(dot)dot.className='sync-dot err'; if(lbl)lbl.textContent='Device clock'; tOff=0; if(!IS_VIEWER)document.getElementById('clockOffset').textContent=''; setTimeout(syncTime,30000); if(IS_VIEWER&&typeof vIni==='function')vIni(); return; }
+    var a=APIS[i++], t0=Date.now();
+    fetch(a.u,{cache:'no-store'}).then(function(r){if(!r.ok)throw 0;return r.json();}).then(function(d){
+      var t1=Date.now(); tOff=a.p(d)-(t0+(t1-t0)/2);
+      if(dot)dot.className='sync-dot ok'; if(lbl)lbl.textContent='Synced';
+      if(!IS_VIEWER){ var ms=Math.abs(tOff); lbl.textContent='Synced · '+a.n+' (±'+(ms<1000?ms+'ms':(ms/1000).toFixed(1)+'s')+')'; document.getElementById('clockOffset').textContent='Offset: '+(tOff>0?'+':'')+(tOff/1000).toFixed(2)+'s'; }
+      setTimeout(syncTime,300000);
+      if(IS_VIEWER&&typeof vIni==='function')vIni();
+    }).catch(nx);
+  }
+  nx();
+}
+function now(){ return new Date(Date.now()+tOff); }
+function fmt(s){ var m=Math.floor(s/60),ss=s%60; return (m<10?'0':'')+m+':'+(ss<10?'0':'')+ss; }
+
+// ═══ AUDIO ═══
+var actx = null;
+function beep(f,d,c){ if(!actx)return; c=c||1; for(var i=0;i<c;i++){var o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;g.gain.value=0.18;o.connect(g);g.connect(actx.destination);var t=actx.currentTime+i*(d/1000+0.15);o.start(t);o.stop(t+d/1000);} }
+function unlockAudio(){ if(actx)return; actx=new(window.AudioContext||window.webkitAudioContext)(); if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){}); }
+
+// ═══ TIMEZONE ═══
+var TZS = [
+  ['Kenya — Naivasha','Africa/Nairobi','+3'],['Croatia — Čavle','Europe/Zagreb','+1/+2'],
+  ['Canary Islands — Las Palmas','Atlantic/Canary','0/+1'],['Latvia — Riga','Europe/Riga','+2/+3'],
+  ['Monaco — Monte Carlo','Europe/Monaco','+1/+2'],['Sweden — Umeå','Europe/Stockholm','+1/+2'],
+  ['Portugal — Matosinhos','Europe/Lisbon','0/+1'],['Sardinia — Alghero','Europe/Rome','+1/+2'],
+  ['Greece — Lamia','Europe/Athens','+2/+3'],['Estonia — Tartu','Europe/Tallinn','+2/+3'],
+  ['Finland — Jyväskylä','Europe/Helsinki','+2/+3'],['Chile — Concepción','America/Santiago','-4/-3'],
+  ['Japan — Aichi','Asia/Tokyo','+9'],['Wales — Llandudno','Europe/London','0/+1'],['UTC','UTC','0']
+];
+var tz = 'Africa/Nairobi';
+function tzParts(d){ var p={}; new Intl.DateTimeFormat('en-GB',{timeZone:tz,hour:'2-digit',minute:'2-digit',second:'2-digit',year:'numeric',month:'2-digit',day:'2-digit',hour12:false}).formatToParts(d).forEach(function(x){p[x.type]=x.value;}); return p; }
+
+// ═══════════════════════════════════════════
+// VIEWER MODE
+// ═══════════════════════════════════════════
+if(IS_VIEWER){
+  document.getElementById('adminMode').style.display='none';
+  document.getElementById('viewerMode').classList.add('on');
+  var vH=parseInt(PARAMS.get('h')), vM=parseInt(PARAMS.get('m')), vDur=parseInt(PARAMS.get('dur'))*60000;
+  var vDrv=decodeURIComponent(PARAMS.get('d')||'DRIVER'), vCod=decodeURIComponent(PARAMS.get('cd')||'');
+  var vNumVal=decodeURIComponent(PARAMS.get('n')||'#—');
+  tz=PARAMS.get('tz')||'Africa/Nairobi';
+  var vDurText=PARAMS.get('dt')?decodeURIComponent(PARAMS.get('dt')):'';
+  var vTzLabel=''; for(var ti=0;ti<TZS.length;ti++){if(TZS[ti][1]===tz){vTzLabel=TZS[ti][0];break;}} if(!vTzLabel)vTzLabel=tz;
+  document.title='Timer — '+vDrv;
+  document.getElementById('vNum').textContent=vNumVal;
+  document.getElementById('vDriver').textContent=vDrv;
+  document.getElementById('vCodriver').textContent=vCod;
+  document.getElementById('vMeta').textContent=vTzLabel+' · '+vDurText;
+  var VT=null, va5=false, va3=false, vlb=0;
+
+  function vIni(){
+    var n=now(),p=tzParts(n);
+    var nS=parseInt(p.hour)*3600+parseInt(p.minute)*60+parseInt(p.second);
+    var tS=vH*3600+vM*60;
+    var inD=new Date(n.getTime()+(tS-nS)*1000), outD=new Date(inD.getTime()+vDur);
+    VT={i:inD,o:outD,d:vDur};
+    var ip=tzParts(inD),op=tzParts(outD);
+    document.getElementById('vIn').textContent=ip.hour+':'+ip.minute;
+    document.getElementById('vOut').textContent=op.hour+':'+op.minute;
+  }
+
+  var tapEl=document.getElementById('tapOverlay');
+  function onTap(){ unlockAudio(); tapEl.classList.add('off'); beep(440,60,1); }
+  tapEl.addEventListener('click',onTap);
+  tapEl.addEventListener('touchstart',onTap,{passive:true});
+
+  function vTick(){
+    var n=now(),p=tzParts(n);
+    document.getElementById('vClock').innerHTML='<strong>'+p.hour+':'+p.minute+':'+p.second+'</strong>';
+    if(VT){
+      var rem=VT.o.getTime()-n.getTime(), ela=n.getTime()-VT.i.getTime(), pct=Math.max(0,rem/VT.d*100);
+      var dg=document.getElementById('vDigits'),dl=document.getElementById('vLabel'),sb=document.getElementById('vBadge'),pf=document.getElementById('vProg'),ob=document.getElementById('vOt');
+      if(ela<0){ var s=fmt(Math.ceil(Math.abs(ela)/1000)); dg.textContent='-'+s; dg.className='fs-digits waiting'; dl.textContent='Until Service IN'; pf.style.width='100%'; pf.className='fs-progbar'; sb.textContent='WAITING'; sb.className='fs-badge waiting'; ob.classList.remove('on'); }
+      else if(rem<=0){ var s=fmt(Math.ceil(Math.abs(rem)/1000)); dg.textContent='+'+s; dg.className='fs-digits overtime'; dl.textContent='Overtime'; pf.className='fs-progbar overtime'; sb.textContent='OVERTIME'; sb.className='fs-badge overtime'; ob.classList.add('on'); }
+      else { var rs=Math.ceil(rem/1000),rm=rem/60000; dg.textContent=fmt(rs); pf.style.width=pct+'%'; ob.classList.remove('on');
+        if(rs<=10){dg.className='fs-digits critical';pf.className='fs-progbar critical';sb.textContent='GET OUT';sb.className='fs-badge getout';dl.textContent='SECONDS LEFT';}
+        else if(rm<=1){dg.className='fs-digits critical';pf.className='fs-progbar critical';sb.textContent='CRITICAL';sb.className='fs-badge critical';dl.textContent='FINAL MINUTE';}
+        else if(rm<=2){dg.className='fs-digits critical';pf.className='fs-progbar critical';sb.textContent='CRITICAL';sb.className='fs-badge critical';dl.textContent='Remaining';}
+        else if(rm<=5){dg.className='fs-digits critical';pf.className='fs-progbar critical';sb.textContent='CRITICAL';sb.className='fs-badge critical';dl.textContent='Remaining';}
+        else{dg.className='fs-digits';pf.className='fs-progbar';sb.textContent='TIME LEFT';sb.className='fs-badge';dl.textContent='Remaining';}
+      }
+    }
+    requestAnimationFrame(vTick);
+  }
+  setInterval(function(){
+    if(!VT||!actx)return; var n=now(),rem=VT.o.getTime()-n.getTime(),ela=n.getTime()-VT.i.getTime(); if(ela<0)return;
+    var rs=Math.ceil(rem/1000),rm=rem/60000,nt=Date.now();
+    if(rem<=0){if(nt-vlb>=5000){beep(880,200,5);vlb=nt;}}
+    else if(rs<=10){if(nt-vlb>=1500){beep(1200,80,1);setTimeout(function(){beep(800,80,1);},120);vlb=nt;}}
+    else if(rm<=1){if(nt-vlb>=1000){beep(1000,100,1);setTimeout(function(){beep(600,100,1);},150);setTimeout(function(){beep(1000,100,1);},300);vlb=nt;}}
+    else if(rm<=2){if(nt-vlb>=2000){beep(660,120,2);vlb=nt;}}
+    else if(rm<=3&&!va3){beep(550,150,3);va3=true;vlb=nt;}
+    else if(rm<=5&&!va5){beep(440,200,1);va5=true;vlb=nt;}
+  },500);
+
+  vIni(); syncTime(); vTick();
+
+// ═══════════════════════════════════════════
+// ADMIN MODE
+// ═══════════════════════════════════════════
+} else {
+  var tzSel=document.getElementById('tzSelect');
+  TZS.forEach(function(t){ var o=document.createElement('option'); o.value=t[1]; o.textContent=t[0]; if(t[1]===tz)o.selected=true; tzSel.appendChild(o); });
+  tzSel.addEventListener('change',function(){ tz=tzSel.value; var e=null; for(var i=0;i<TZS.length;i++){if(TZS[i][1]===tz){e=TZS[i];break;}} document.getElementById('utcLabel').textContent=e?'UTC'+e[2]:''; });
+  tzSel.dispatchEvent(new Event('change'));
+
+  var CREWS=[
+    {l:'Virves / Viilo',n:'21',d:'Robert Virves',c:'Jakko Viilo'},
+    {l:'Mikkelsen / Listerud',n:'22',d:'Andreas Mikkelsen',c:'Sander Listerud'},
+    {l:'Lindholm / Morales',n:'21',d:'Emil Lindholm',c:'Gabriel Morales'}
+  ];
+  var pSel=document.getElementById('presetSelect');
+  CREWS.forEach(function(cr,i){ var o=document.createElement('option'); o.value=i; o.textContent='#'+cr.n+' '+cr.l; pSel.appendChild(o); });
+  pSel.addEventListener('change',function(){ var i=pSel.value; if(i==='')return; var cr=CREWS[i]; document.getElementById('inputNum').value=cr.n; document.getElementById('inputDriver').value=cr.d; document.getElementById('inputCodriver').value=cr.c; applyCrew(); });
+
+  var hSel=document.getElementById('inH'), mSel=document.getElementById('inM');
+  for(var h=0;h<24;h++){var o=document.createElement('option');o.value=o.textContent=String(h).padStart(2,'0');hSel.appendChild(o);}
+  for(var m=0;m<60;m++){var o=document.createElement('option');o.value=o.textContent=String(m).padStart(2,'0');mSel.appendChild(o);}
+  hSel.addEventListener('change',startTimer); mSel.addEventListener('change',startTimer);
+
+  document.getElementById('dur').addEventListener('change',function(){ document.getElementById('customDurWrap').style.display=this.value==='custom'?'block':'none'; if(hSel.value&&mSel.value&&this.value!=='custom')startTimer(); });
+  document.getElementById('customDur').addEventListener('input',function(){ if(hSel.value&&mSel.value&&getDurMin()>0)startTimer(); });
+  document.getElementById('svcPreset').addEventListener('change',function(){ if(!this.value)return; var parts=this.value.split('|'),tp=parts[0].split(':'); hSel.value=tp[0]; mSel.value=tp[1]; document.getElementById('dur').value=parts[1]; document.getElementById('customDurWrap').style.display='none'; startTimer(); });
+
+  var T=null, fsOn=false;
+  function getDurMin(){ var sel=document.getElementById('dur'); if(sel.value==='custom'){var v=parseInt(document.getElementById('customDur').value);return isNaN(v)||v<1?0:v;} return parseInt(sel.value); }
+  function getDurText(){ var sel=document.getElementById('dur'); if(sel.value==='custom')return getDurMin()+' min (custom)'; return sel.options[sel.selectedIndex].text; }
+
+  window.applyCrew=function(){ var n=document.getElementById('inputNum').value.trim(),d=document.getElementById('inputDriver').value.trim(),c=document.getElementById('inputCodriver').value.trim(); document.getElementById('dispNum').textContent=n?'#'+n:'#—'; document.getElementById('dispDriver').textContent=d; document.getElementById('dispCodriver').textContent=c; document.getElementById('dispNone').style.display=(d||c)?'none':''; };
+  window.setNow=function(){ var p=tzParts(now()); hSel.value=p.hour; mSel.value=p.minute; startTimer(); };
+
+  function startTimer(){
+    if(hSel.value===''||mSel.value==='')return;
+    var h=parseInt(hSel.value),m=parseInt(mSel.value),n=now(),tp=tzParts(n);
+    var nSec=parseInt(tp.hour)*3600+parseInt(tp.minute)*60+parseInt(tp.second), tSec=h*3600+m*60;
+    var inD=new Date(n.getTime()+(tSec-nSec)*1000), durMin=getDurMin(); if(durMin<=0)return;
+    var dur=durMin*60000, outD=new Date(inD.getTime()+dur);
+    T={inD:inD,outD:outD,dur:dur,a5:false,a3:false,lastBeep:0};
+    document.getElementById('cd').classList.add('on');
+    var ip=tzParts(inD),op=tzParts(outD);
+    document.getElementById('infoIn').textContent=ip.hour+':'+ip.minute;
+    document.getElementById('infoOut').textContent=op.hour+':'+op.minute;
+    unlockAudio();
+  }
+  window.resetTimer=function(){ T=null; if(fsOn)exitFS(); hSel.value=''; mSel.value=''; document.getElementById('cd').classList.remove('on'); document.getElementById('otBanner').classList.remove('on'); document.getElementById('timerCard').className='timer-card'; var b=document.getElementById('badge');b.textContent='STANDBY';b.className='status-badge'; document.getElementById('digits').className='big-digits'; var p=document.getElementById('prog');p.className='prog-fill';p.style.width='100%'; };
+
+  window.goFS=function(){ if(!T)return; fsOn=true; document.getElementById('fs').classList.add('on'); document.getElementById('fsDrv').textContent=document.getElementById('dispDriver').textContent||'DRIVER'; document.getElementById('fsCod').textContent=document.getElementById('dispCodriver').textContent||''; document.getElementById('fsNum').textContent=document.getElementById('dispNum').textContent||'#—'; document.getElementById('fsIn').textContent=document.getElementById('infoIn').textContent; document.getElementById('fsOut').textContent=document.getElementById('infoOut').textContent; var el=document.documentElement; if(el.requestFullscreen)el.requestFullscreen().catch(function(){}); else if(el.webkitRequestFullscreen)el.webkitRequestFullscreen(); if(navigator.wakeLock)navigator.wakeLock.request('screen').catch(function(){}); };
+  window.exitFS=function(){ fsOn=false; document.getElementById('fs').classList.remove('on'); if(document.fullscreenElement)document.exitFullscreen().catch(function(){}); else if(document.webkitFullscreenElement)document.webkitExitFullscreen(); };
+  document.addEventListener('keydown',function(e){if(e.key==='Escape'&&fsOn)exitFS();});
+  document.addEventListener('fullscreenchange',function(){if(!document.fullscreenElement&&fsOn){fsOn=false;document.getElementById('fs').classList.remove('on');}});
+
+  // SHARE
+  var shareLink='';
+  window.publishTimer=function(){
+    if(!T){alert('Set service IN time first');return;}
+    var params=new URLSearchParams();
+    params.set('n',document.getElementById('dispNum').textContent||'#—');
+    params.set('d',document.getElementById('dispDriver').textContent||'DRIVER');
+    params.set('cd',document.getElementById('dispCodriver').textContent||'');
+    params.set('h',document.getElementById('inH').value);
+    params.set('m',document.getElementById('inM').value);
+    params.set('dur',getDurMin());
+    params.set('dt',getDurText());
+    params.set('tz',tz);
+    shareLink=window.location.origin+window.location.pathname+'?'+params.toString();
+    document.getElementById('shareUrl').textContent=shareLink;
+    document.getElementById('shareOverlay').classList.add('on');
+    if(navigator.share)document.getElementById('btnShareNative').style.display='';
+  };
+  window.copyLink=function(){ navigator.clipboard.writeText(shareLink).then(function(){var b=document.querySelector('.btn-copy');b.textContent='✓ COPIED!';setTimeout(function(){b.textContent='📋 COPY LINK';},2000);}).catch(function(){var el=document.getElementById('shareUrl');var r=document.createRange();r.selectNodeContents(el);window.getSelection().removeAllRanges();window.getSelection().addRange(r);}); };
+  window.nativeShare=function(){ var drv=document.getElementById('dispDriver').textContent||'Timer'; navigator.share({title:'Service Timer — '+drv,url:shareLink}).catch(function(){}); };
+  window.closeShare=function(){ document.getElementById('shareOverlay').classList.remove('on'); };
+
+  // MAIN LOOP
+  function tick(){
+    var n=now(),p=tzParts(n);
+    document.getElementById('clockHM').textContent=p.hour+':'+p.minute;
+    document.getElementById('clockS').textContent=':'+p.second;
+    var wd=n.toLocaleString('en-GB',{timeZone:tz,weekday:'short'}).toUpperCase();
+    document.getElementById('clockDate').textContent=wd+' '+p.day+'.'+p.month+'.'+p.year;
+    if(T){
+      var rem=T.outD.getTime()-n.getTime(), ela=n.getTime()-T.inD.getTime(), pct=Math.max(0,rem/T.dur*100);
+      var snd=document.getElementById('sndOn').checked;
+      var card=document.getElementById('timerCard'),badge=document.getElementById('badge'),dig=document.getElementById('digits'),lbl=document.getElementById('cdLabel'),prog=document.getElementById('prog'),ot=document.getElementById('otBanner');
+      var fd=document.getElementById('fsDig'),fl=document.getElementById('fsLbl'),fb=document.getElementById('fsBadge'),fp=document.getElementById('fsProg'),fo=document.getElementById('fsOt');
+      if(fsOn){var cp=tzParts(n);document.getElementById('fsClock').innerHTML='<strong>'+cp.hour+':'+cp.minute+':'+cp.second+'</strong>';}
+      if(ela<0){
+        var s=fmt(Math.ceil(Math.abs(ela)/1000)); dig.textContent='-'+s; dig.className='big-digits waiting'; lbl.textContent='Until Service IN'; prog.style.width='100%'; prog.className='prog-fill'; card.className='timer-card'; badge.textContent='WAITING'; badge.className='status-badge'; ot.classList.remove('on');
+        if(fsOn){fd.textContent='-'+s;fd.className='fs-digits waiting';fl.textContent='Until Service IN';fp.style.width='100%';fp.className='fs-progbar';fb.textContent='WAITING';fb.className='fs-badge waiting';fo.classList.remove('on');}
+      } else if(rem<=0){
+        var s=fmt(Math.ceil(Math.abs(rem)/1000)); dig.textContent='+'+s; dig.className='big-digits overtime'; lbl.textContent='Overtime'; prog.className='prog-fill overtime'; card.className='timer-card overtime'; badge.textContent='OVERTIME'; badge.className='status-badge overtime'; ot.classList.add('on');
+        if(fsOn){fd.textContent='+'+s;fd.className='fs-digits overtime';fl.textContent='Overtime';fp.className='fs-progbar overtime';fb.textContent='OVERTIME';fb.className='fs-badge overtime';fo.classList.add('on');}
+      } else {
+        var rs=Math.ceil(rem/1000),rm=rem/60000; dig.textContent=fmt(rs); prog.style.width=pct+'%'; ot.classList.remove('on'); var fsLabel='Remaining';
+        if(rs<=10){dig.className='big-digits critical';prog.className='prog-fill critical';card.className='timer-card critical';badge.textContent='GET OUT';badge.className='status-badge getout';lbl.textContent='SECONDS LEFT';fsLabel='SECONDS LEFT';}
+        else if(rm<=1){dig.className='big-digits critical';prog.className='prog-fill critical';card.className='timer-card critical';badge.textContent='CRITICAL';badge.className='status-badge critical';lbl.textContent='FINAL MINUTE';fsLabel='FINAL MINUTE';}
+        else if(rm<=2){dig.className='big-digits critical';prog.className='prog-fill critical';card.className='timer-card critical';badge.textContent='CRITICAL';badge.className='status-badge critical';lbl.textContent='Remaining';}
+        else if(rm<=5){dig.className='big-digits critical';prog.className='prog-fill critical';card.className='timer-card critical';badge.textContent='CRITICAL';badge.className='status-badge critical';lbl.textContent='Remaining';}
+        else{dig.className='big-digits';prog.className='prog-fill';card.className='timer-card active';badge.textContent='TIME LEFT';badge.className='status-badge active';lbl.textContent='Remaining';}
+        if(fsOn){fd.textContent=fmt(rs);fl.textContent=fsLabel;fp.style.width=pct+'%';fo.classList.remove('on');fb.textContent=badge.textContent;fb.className='fs-badge'+(rm<=5?' critical':'');fd.className='fs-digits'+(rm<=5?' critical':'');fp.className='fs-progbar'+(rm<=5?' critical':'');if(rs<=10){fb.className='fs-badge getout';}}
+      }
+    }
+    requestAnimationFrame(tick);
+  }
+  setInterval(function(){
+    if(!T)return; var snd=document.getElementById('sndOn').checked; if(!snd)return;
+    var n=now(),rem=T.outD.getTime()-n.getTime(),ela=n.getTime()-T.inD.getTime(); if(ela<0)return;
+    var rs=Math.ceil(rem/1000),rm=rem/60000,nt=Date.now();
+    if(rem<=0){if(nt-T.lastBeep>=5000){beep(880,200,5);T.lastBeep=nt;}}
+    else if(rs<=10){if(nt-T.lastBeep>=1500){beep(1200,80,1);setTimeout(function(){beep(800,80,1);},120);T.lastBeep=nt;}}
+    else if(rm<=1){if(nt-T.lastBeep>=1000){beep(1000,100,1);setTimeout(function(){beep(600,100,1);},150);setTimeout(function(){beep(1000,100,1);},300);T.lastBeep=nt;}}
+    else if(rm<=2){if(nt-T.lastBeep>=2000){beep(660,120,2);T.lastBeep=nt;}}
+    else if(rm<=3&&!T.a3){beep(550,150,3);T.a3=true;T.lastBeep=nt;}
+    else if(rm<=5&&!T.a5){beep(440,200,1);T.a5=true;T.lastBeep=nt;}
+  },500);
+  syncTime(); tick();
+}
+</script>
+</body>
+</html>
